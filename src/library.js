@@ -87,6 +87,7 @@ function fromIndex(repo, index) {
         id: i.id,
         key: text(i.key) || i.path,
         name: text(i.name) || i.path.split('/').pop().replace(/\.png$/i, ''),
+        world: text(i.world),
         group: text(i.world) || repo.name,
         language: languageCode(i.language),
         tags: withoutLanguage(Array.isArray(i.tags) ? i.tags.filter(text) : [], languageCode(i.language)),
@@ -101,6 +102,7 @@ function fromFiles(repo, files) {
         id: f.id,
         key: f.path,
         name: f.path.split('/').pop().replace(/\.png$/i, '').replace(/_/g, ' '),
+        world: f.path.includes('/') ? f.path.split('/')[0] : '',
         group: f.path.includes('/') ? f.path.split('/')[0] : repo.name,
         tags: [],
         thumbnail: '',
@@ -128,6 +130,13 @@ export async function loadLibrary(link) {
         groups.get(bot.group).bots.push(bot);
     }
     return { repo, groups: [...groups.values()] };
+}
+
+/** The sections of the first screen. Worlds with one character and no page of their own share the last one. */
+export function sections(groups) {
+    const alone = groups.filter((g) => g.bots.length === 1 && !g.folder);
+    if (alone.length < 2) return { own: groups, shared: [] };
+    return { own: groups.filter((g) => !alone.includes(g)), shared: alone.flatMap((g) => g.bots) };
 }
 
 const plain = (markdown) => markdown.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`]+/g, '').replace(/\s+/g, ' ').trim();

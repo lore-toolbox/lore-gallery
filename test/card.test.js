@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bytesPrint, cardPrints, changedEntries, changedFields, messageParts, readCard, worldPrints } from '../src/card.js';
 import { UNKNOWN, languageChoices, languageCode, languageFromTags, languageName, speaks, withoutLanguage } from '../src/language.js';
-import { parseLink, readWorldPage } from '../src/library.js';
+import { parseLink, readWorldPage, sections } from '../src/library.js';
 
 function png(chunks) {
     const parts = [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])];
@@ -69,4 +69,12 @@ test('files: the same bytes have the same fingerprint, a changed one has not', (
     assert.equal(bytesPrint(file.slice().buffer), before);
     file[999] = 8;
     assert.notEqual(bytesPrint(file.buffer), before);
+});
+
+test('worlds with one character share a section, unless they have a page or are the only one', () => {
+    const group = (name, size, folder = '') => ({ name, folder, bots: Array.from({ length: size }, (_, i) => `${name}${i}`) });
+    const [a, b, c, page] = [group('a', 2), group('b', 1), group('c', 1), group('page', 1, 'page')];
+    assert.deepEqual(sections([b, a, page, c]), { own: [a, page], shared: ['b0', 'c0'] });
+    assert.deepEqual(sections([a, b]), { own: [a, b], shared: [] });
+    assert.deepEqual(sections([b, c]), { own: [], shared: ['b0', 'c0'] });
 });

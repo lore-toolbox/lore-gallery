@@ -1,6 +1,6 @@
 // The gallery itself: what is on the screen, and what the buttons do.
 import { messageParts } from './card.js';
-import { loadBot, loadLibrary, loadWorldPage, parseLink } from './library.js';
+import { loadBot, loadLibrary, loadWorldPage, parseLink, sections } from './library.js';
 import { languageChoices, languageFromTags, languageName, speaks, withoutLanguage } from './language.js';
 import { ClosedFolder, chooseFolder, closeFolder, folderName, forgetFolder, isFolder, isLive, remembers, reopenFolder } from './folder.js';
 import { compare, fieldNames, findCharacter, install, openChat, update } from './install.js';
@@ -287,7 +287,10 @@ export class Gallery {
         const fits = (b) => (this.filter === 'All' || (this.filter === 'Installed' ? this.record(b) : this.filter === 'Updates' ? this.updates.has(this.key(b)) : b.tags.includes(this.filter)))
             && speaks(b, this.language)
             && (!words || [b.name, b.group, b.language && languageName(b.language), ...b.tags].join(' ').toLowerCase().includes(words));
-        const shelves = this.current.groups.map((group) => [group, group.bots.filter(fits)]).filter(([, bots]) => bots.length);
+        const { own, shared } = this.current.mine ? { own: this.current.groups, shared: [] } : sections(this.current.groups);
+        // The same object each time: it is the key of "Show all".
+        const rest = Object.assign(this.current.rest ??= { folder: '', shared: true }, { name: own.length ? 'More worlds' : '', bots: shared });
+        const shelves = [...own, rest].map((group) => [group, group.bots.filter(fits)]).filter(([, bots]) => bots.length);
         this.reader.disconnect();
         this.shelves.replaceChildren(...shelves.map(([group, bots]) => this.shelf(group, bots)));
         if (!shelves.length) {
@@ -309,8 +312,8 @@ export class Gallery {
         const size = h('p', { className: 'lg-soft' }, count(bots.length, 'character'));
         const section = h('section', { className: 'lg-shelf lg-plain' },
             h('div', { className: 'lg-pad lg-world' },
-                h('div', { className: 'lg-title' }, h('h3', null, group.name), about, size),
-                h('div', { className: 'lg-row' }, shown.map((bot) => this.card(bot, onDropped(() => section, size, bots))))));
+                h('div', { className: 'lg-title' }, group.name && h('h3', null, group.name), about, size),
+                h('div', { className: 'lg-row' }, shown.map((bot) => this.card(bot, onDropped(() => section, size, bots), group.shared && bot.world)))));
         if (bots.length > shown.length) {
             section.append(h('div', { className: 'lg-pad' }, h('button', { className: 'lg-link', type: 'button', onclick: () => { this.more.add(group); this.drawShelves(); } }, `Show all ${bots.length}`)));
         }
@@ -325,14 +328,15 @@ export class Gallery {
         return section;
     }
 
-    card(bot, dropped) {
+    /** `world` is shown on the card when the section does not say it. */
+    card(bot, dropped, world) {
         const record = this.current.mine ? null : this.record(bot);
         const update = this.updates.has(this.key(bot));
         const picture = h('img', { alt: '', loading: 'lazy' });
         const name = h('span', { className: 'lg-name' }, bot.name);
         const button = h('button', {
-            type: 'button', className: 'lg-card', ariaLabel: `${bot.name}${bot.language ? `, ${languageName(bot.language)}` : ''}${update ? ', update available' : record ? ', installed' : ''}`, onclick: () => this.open(bot),
-        }, picture, h('span', { className: 'lg-caption' }, name, h('span', { className: 'lg-tags' }, bot.tags.slice(0, 2).join(', '))),
+            type: 'button', className: 'lg-card', ariaLabel: `${bot.name}${world ? `, from ${world}` : ''}${bot.language ? `, ${languageName(bot.language)}` : ''}${update ? ', update available' : record ? ', installed' : ''}`, onclick: () => this.open(bot),
+        }, picture, h('span', { className: 'lg-caption' }, world && h('span', { className: 'lg-from' }, world), name, h('span', { className: 'lg-tags' }, bot.tags.slice(0, 2).join(', '))),
         bot.language && languageBadge(bot.language),
         (record || update) && h('span', { className: `lg-badge${update ? ' lg-badge-update' : ''}` }, update ? 'Update' : 'Installed'));
         if (bot.thumbnail) {
@@ -365,7 +369,7 @@ export class Gallery {
                         return;
                     }
                     button.querySelector('.lg-tags').textContent = bot.tags.slice(0, 2).join(', ');
-                    button.ariaLabel = bot.name;
+                    button.ariaLabel = world ? `${bot.name}, from ${world}` : bot.name;
                     picture.src = file.picture;
                 } catch (error) {
                     button.title = error.message;

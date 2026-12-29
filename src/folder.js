@@ -176,7 +176,8 @@ async function readBot(link, path, file) {
         readBefore.set(version, card && { id: bytesPrint(bytes), name: card.name, world: worldName(card), language, tags: withoutLanguage(tags, language) });
     }
     const known = readBefore.get(version);
-    return known && { path, key: path, id: known.id, name: known.name, group: path.includes('/') ? path.split('/')[0] : known.world || folderName(link), language: known.language, tags: [...known.tags], thumbnail: folderAddress(link, path) };
+    const world = path.includes('/') ? path.split('/')[0] : known?.world;
+    return known && { path, key: path, id: known.id, name: known.name, world, group: world || folderName(link), language: known.language, tags: [...known.tags], thumbnail: folderAddress(link, path) };
 }
 
 /** The characters of a folder without library.json. The files are near, so all of them are read at once. */
