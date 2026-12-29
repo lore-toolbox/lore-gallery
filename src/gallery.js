@@ -2,6 +2,7 @@
 import { messageParts } from './card.js';
 import { loadBot, loadLibrary, loadWorldPage, parseLink } from './library.js';
 import { compare, fieldNames, findCharacter, install, openChat, update } from './install.js';
+import { beforeUninstall, uninstall } from './uninstall.js';
 import { MINE, myCharacters, readMine } from './mine.js';
 
 const PAGE = 60; // characters shown at once in a group
@@ -123,8 +124,29 @@ export class Gallery {
             const record = this.record(bot, link);
             this.updates[record && record.id !== bot.id ? 'add' : 'delete'](this.key(bot, link));
         }
+        this.showUpdates();
+    }
+
+    showUpdates() {
         this.icon.classList.toggle('lg-has-update', this.updates.size > 0);
         this.icon.title = this.updates.size ? `Lore Gallery: ${count(this.updates.size, 'update')}` : 'Lore Gallery';
+    }
+
+    /** The character was deleted, here or in SillyTavern. A new one with the same file name is not ours. */
+    forget(avatar) {
+        const { installed } = this.settings;
+        for (const key of Object.keys(installed)) {
+            if (installed[key].avatar !== avatar) continue;
+            delete installed[key];
+            this.updates.delete(key);
+        }
+        this.showUpdates();
+        this.save();
+    }
+
+    renamed(before, after) {
+        for (const record of Object.values(this.settings.installed)) if (record.avatar === before) record.avatar = after;
+        this.save();
     }
 
     // ---- first screen ----
@@ -376,6 +398,8 @@ export class Gallery {
         const record = this.record(bot);
         const talk = (text, main = true) => h('button', { type: 'button', className: main ? 'lg-main' : 'lg-second', onclick: () => this.talk(bot) }, text);
 
+        const remove = this.installedKey(bot) && h('button', { type: 'button', className: 'lg-second', onclick: () => this.uninstall(bot, card, box, () => this.actions(bot, group, file, box)) }, 'Uninstall');
+
         if (!record) {
             const entries = card.character_book?.entries?.length;
             const withWorld = h('input', { type: 'checkbox', checked: true, id: 'lore_gallery_world' });
@@ -391,12 +415,12 @@ export class Gallery {
         }
 
         if (this.current.mine) {
-            box.replaceChildren(talk(bot.last ? 'Keep chatting' : 'Start chatting'));
+            box.replaceChildren(h('div', { className: 'lg-buttons' }, talk(bot.last ? 'Keep chatting' : 'Start chatting'), remove));
             return;
         }
 
         if (record.id === bot.id) {
-            box.replaceChildren(h('p', { role: 'status' }, record.world ? `${first} is in your characters, and the world is in your World Info as “${record.world}”.` : `${first} is in your characters.`), talk('Start chatting'));
+            box.replaceChildren(h('p', { role: 'status' }, record.world ? `${first} is in your characters, and the world is in your World Info as “${record.world}”.` : `${first} is in your characters.`), h('div', { className: 'lg-buttons' }, talk('Start chatting'), remove));
             return;
         }
 
@@ -418,10 +442,55 @@ export class Gallery {
                 onclick: () => this.work(box, `Updating ${card.name}…`, async () => {
                     this.settings.installed[this.key(bot)] = await update(record, bot, file, keep.checked);
                 }, () => this.actions(bot, group, file, box)),
-            }, `Update ${first}`), talk('Keep chatting', false))].filter(Boolean));
+            }, `Update ${first}`), talk('Keep chatting', false), remove)].filter(Boolean));
     }
 
-    /** Runs an install or an update, with a moving bar meanwhile. */
+    /** Where the record of an installed character is kept. Nothing for a character that did not come from the gallery. */
+    installedKey(bot) {
+        const { installed } = this.settings;
+        if (bot.avatar) return Object.keys(installed).find((key) => installed[key].avatar === bot.avatar);
+        return this.record(bot) ? this.key(bot) : undefined;
+    }
+
+    async uninstall(bot, card, box, back) {
+        if (this.busy) return;
+        const { Popup, POPUP_TYPE, POPUP_RESULT, characterId, groupId } = SillyTavern.getContext();
+        const key = this.installedKey(bot);
+        const record = this.settings.installed[key];
+        const check = (id, text, ...notes) => {
+            const input = h('input', { type: 'checkbox', id });
+            return [input, h('div', { className: 'lg-choice' }, h('label', { htmlFor: id }, input, h('span', null, text)), notes.filter(Boolean).map((note) => h('p', null, note)))];
+        };
+        try {
+            const { world, users, edited } = await beforeUninstall(record);
+            const [withWorld, worldChoice] = check('lore_gallery_remove_world', `Delete its world too: “${world}”`,
+                users.length && `Also used by ${list(users)}. They would lose it.`,
+                edited && 'You changed this world. Your changes would be lost.',
+                'A chat you linked to this world yourself would lose it too.');
+            const [withChats, chatsChoice] = check('lore_gallery_remove_chats', 'Delete its chats too', 'If you keep them, they come back when you install the character again.');
+            const open = characterId !== undefined || groupId;
+            const popup = new Popup(h('div', { className: 'lg-uninstall' },
+                h('h3', null, `Uninstall ${card.name}?`),
+                h('p', null, `The character is deleted from SillyTavern, with any change you made to it.${open ? ' The open chat will close.' : ''}`),
+                world && worldChoice, chatsChoice), POPUP_TYPE.CONFIRM, '', { okButton: 'Uninstall', cancelButton: 'Cancel', defaultResult: POPUP_RESULT.NEGATIVE });
+            if (await popup.show() !== POPUP_RESULT.AFFIRMATIVE) return;
+            const mine = this.current.mine;
+            await this.work(box, `Uninstalling ${card.name}…`, async () => {
+                // SillyTavern then tells that the character is gone, and forget() does the rest.
+                await uninstall(record, { world: withWorld.checked ? world : '', chats: withChats.checked });
+            }, () => {
+                // Gone also when only the world could not be deleted.
+                if (findCharacter(record) >= 0) return back();
+                if (mine && this.bot === bot) return this.home();
+                return mine ? undefined : back();
+            });
+        } catch (error) {
+            console.error('[Lore Gallery]', error);
+            toastr.error(error.message, 'Lore Gallery');
+        }
+    }
+
+    /** Runs an install, an update or an uninstall, with a moving bar meanwhile. */
     async work(box, text, job, done) {
         if (this.busy) return;
         this.busy = true;
@@ -429,7 +498,7 @@ export class Gallery {
         try {
             await job();
             this.save();
-            this.noteUpdates(this.link, this.current);
+            if (!this.current.mine) this.noteUpdates(this.link, this.current);
             await done();
         } catch (error) {
             console.error('[Lore Gallery]', error);

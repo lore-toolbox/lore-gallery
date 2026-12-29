@@ -1,4 +1,4 @@
-// The characters that are already in SillyTavern, in the shape of a library. To look at and to open, nothing else.
+// The characters that are already in SillyTavern, in the shape of a library. To look at and to open. Those from the gallery can be uninstalled.
 const ctx = () => SillyTavern.getContext();
 
 export const MINE = 'mine';

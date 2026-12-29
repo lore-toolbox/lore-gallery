@@ -39,6 +39,8 @@ const { eventSource, event_types, saveSettingsDebounced } = SillyTavern.getConte
 eventSource.once(event_types.APP_READY, () => {
     const gallery = new Gallery(loadSettings(), saveSettingsDebounced, OFFICIAL);
     addButton(gallery);
+    eventSource.on(event_types.CHARACTER_DELETED, ({ character }) => gallery.forget(character.avatar));
+    eventSource.on(event_types.CHARACTER_RENAMED, (before, after) => gallery.renamed(before, after));
     // Not awaited: SillyTavern does not have to wait for a library.
     setTimeout(() => gallery.checkUpdates(), 3000);
 });
