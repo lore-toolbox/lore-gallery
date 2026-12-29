@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cardPrints, changedEntries, changedFields, messageParts, readCard, worldPrints } from '../src/card.js';
+import { parseLink, readWorldPage } from '../src/library.js';
+
+function png(chunks) {
+    const parts = [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])];
+    for (const [type, data] of [...chunks, ['IEND', Buffer.alloc(0)]]) {
+        const size = Buffer.alloc(4);
+        size.writeUInt32BE(data.length);
+        parts.push(size, Buffer.from(type), data, Buffer.alloc(4));
+    }
+    const all = Buffer.concat(parts);
+    return all.buffer.slice(all.byteOffset, all.byteOffset + all.length);
+}
+const chunk = (key, json) => ['tEXt', Buffer.from(`${key}\0${Buffer.from(JSON.stringify(json)).toString('base64')}`, 'latin1')];
+
+test('reads a card, V3 first, accents included', () => {
+    assert.equal(readCard(png([chunk('chara', { data: { name: 'Zoé' } })])).name, 'Zoé');
+    assert.equal(readCard(png([chunk('chara', { data: { name: 'Old' } }), chunk('ccv3', { data: { name: 'New' } })])).name, 'New');
+    assert.equal(readCard(png([chunk('chara', { name: 'V1' })])).name, 'V1');
+});
+test('a picture, a cut file and nonsense are not cards', () => {
+    assert.equal(readCard(png([])), null);
+    assert.equal(readCard(png([chunk('chara', { data: {} })])), null);
+    assert.equal(readCard(png([chunk('chara', { data: { name: 'A' } })]).slice(0, 40)), null);
+    assert.equal(readCard(new ArrayBuffer(3)), null);
+});
+test('finds what changed in a card and in a world', () => {
+    const a = { first_mes: 'Hi\r\nyou', extensions: { depth_prompt: { prompt: 'x' } } };
+    assert.deepEqual(changedFields(cardPrints(a), cardPrints({ ...a, first_mes: 'Hi\nyou' })), []);
+    assert.deepEqual(changedFields(cardPrints(a), cardPrints({ first_mes: 'Yo', extensions: { depth_prompt: { prompt: 'y' } } })), ['first_mes', 'depth_prompt']);
+    const world = (...e) => worldPrints({ entries: Object.fromEntries(e.map(([comment, content], i) => [i, { comment, content, key: [] }])) });
+    assert.deepEqual(changedEntries(world(['A', '1'], ['B', '1']), world(['A', '2'], ['C', '1'])), { added: ['C'], removed: ['B'], changed: ['A'] });
+});
+test('splits actions and speech', () => {
+    assert.deepEqual(messageParts('*He waves.* "Hello," he says.').at(0).map((p) => p.kind), ['action', 'plain', 'speech', 'plain']);
+});
+test('understands links', () => {
+    assert.equal(parseLink('github.com/a/b.git').url, 'https://github.com/a/b');
+    assert.equal(parseLink('https://github.com/a/b/tree/dev').branch, 'dev');
+    assert.equal(parseLink('https://gitlab.com/g/sub/b/-/tree/dev').project, 'g/sub/b');
+    for (const bad of ['', 'hello', 'https://example.com/a/b', 'https://github.com/a']) assert.throws(() => parseLink(bad));
+});
+test('reads the page of a world', () => {
+    const page = readWorldPage('# Town\n\nA *small* town.\n\n![Map](images/map.jpg)\n\n## Who\n\n### Ann\n\n![Ann](a.png)\n\n<!-- get -->\n\n[**Download**](x) · 3 cards\n\n<!-- /get -->\n\nShe sells hats.\n\nTags: x');
+    assert.deepEqual(page, { about: 'A small town.', picture: 'images/map.jpg', lines: { Ann: 'She sells hats.' } });
+});

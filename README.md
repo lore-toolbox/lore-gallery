@@ -1,0 +1,49 @@
+# Lore Gallery
+
+A gallery for [SillyTavern](https://github.com/SillyTavern/SillyTavern). Browse characters together with the worlds they live in, install them in one click, and start chatting.
+
+![The gallery, with the world of Brackenhold and its two characters](docs/gallery.jpg)
+
+- **Characters come with their world.** The world goes into your World Info and is linked to the character. Untick it if you only want the character.
+- **Updates.** When the author publishes a new version, the map icon shows a dot. You see what changed before you update. Your chats stay, and so does what you edited yourself, unless you say otherwise.
+- **Any library.** Paste the link of a public GitHub or GitLab repo that holds character PNGs. It does not need anything special.
+- **My characters.** The characters you already have, in the same gallery. Click one to open its chat.
+- It takes the colours of your SillyTavern theme, and works on a phone.
+
+## Install
+
+You need SillyTavern 1.20 or newer.
+
+1. In SillyTavern, open **Extensions** (the cubes icon) and click **Install extension**.
+2. Paste `https://github.com/vmorsiani/lore-gallery` and confirm.
+3. Click the new **map icon** in the top bar.
+
+![A character, with a light theme](docs/character-light.jpg)
+
+## Share your own characters
+
+Put your character PNGs in a public GitHub or GitLab repo and share its link. That is all. Folders become groups.
+
+For maps, texts and tags like in the pictures above, make your worlds with [Lore Builder](https://github.com/vmorsiani/lore-builder), a free tool that publishes such a library for you. The [official library](https://github.com/vmorsiani/lore-builder-library) is an example.
+
+## What it sends, and where
+
+Nothing about you, your chats or your characters. It only downloads public files from GitHub or GitLab: when you open a library, and when SillyTavern starts, to look for updates of the characters you installed from it. No account, no key, no server plugin, no tracking.
+
+The characters are made by other people. Read them before you chat, like any card you download.
+
+## Good to know
+
+- Each installed character gets its own World Info, named by its author. If you already have one with that name, yours is left alone and the new one gets a number.
+- To delete a character, use SillyTavern as usual. The gallery then offers it again.
+- GitHub allows 60 lists an hour for repos without an index. If you see "Too many requests for now", wait a little.
+
+Problems and ideas: [open an issue](https://github.com/vmorsiani/lore-gallery/issues).
+
+## For developers
+
+Plain JavaScript modules, no build step. `npm test` runs the tests (Node 20 or newer).
+
+## License
+
+[Beerware](LICENSE). The title font is [Alegreya](https://github.com/huertatipografica/Alegreya), under the [SIL Open Font License](fonts/OFL.txt).

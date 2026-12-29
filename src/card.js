@@ -1,0 +1,102 @@
+// Reads the character card that is stored inside a PNG, and compares cards. No SillyTavern code here.
+
+const utf8 = new TextDecoder();
+const latin1 = new TextDecoder('latin1');
+
+/** The card inside a PNG, or null when the image holds none. */
+export function readCard(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const view = new DataView(buffer);
+    if (bytes.length < 8 || view.getUint32(0) !== 0x89504e47) return null;
+    const found = {};
+    for (let at = 8; at + 12 <= bytes.length;) {
+        const size = view.getUint32(at);
+        const type = latin1.decode(bytes.subarray(at + 4, at + 8));
+        if (at + 12 + size > bytes.length) break;
+        if (type === 'tEXt') {
+            const chunk = bytes.subarray(at + 8, at + 8 + size);
+            const zero = chunk.indexOf(0);
+            const key = latin1.decode(chunk.subarray(0, zero)).toLowerCase();
+            if (key === 'chara' || key === 'ccv3') found[key] = latin1.decode(chunk.subarray(zero + 1));
+        }
+        at += 12 + size;
+    }
+    // The same order as SillyTavern: the V3 chunk wins.
+    const text = found.ccv3 || found.chara;
+    if (!text) return null;
+    try {
+        const json = JSON.parse(utf8.decode(Uint8Array.from(atob(text), (c) => c.charCodeAt(0))));
+        const data = json.data ?? json;
+        return typeof data.name === 'string' && data.name.trim() ? data : null;
+    } catch {
+        return null;
+    }
+}
+
+/** The parts of a character that people read and edit, with the name to show for each. */
+export const FIELDS = {
+    description: 'Description',
+    personality: 'Personality',
+    scenario: 'Scenario',
+    first_mes: 'First message',
+    mes_example: 'Example messages',
+    alternate_greetings: 'Other greetings',
+    creator_notes: 'Creator\'s notes',
+    system_prompt: 'Main prompt',
+    post_history_instructions: 'Post-history instructions',
+    depth_prompt: 'Character\'s note',
+};
+
+function fieldText(data, field) {
+    const value = field === 'depth_prompt' ? data?.extensions?.depth_prompt?.prompt : data?.[field];
+    return (Array.isArray(value) ? value.join('\u0000') : String(value ?? '')).replace(/\r\n/g, '\n').trim();
+}
+
+/** A short fingerprint (FNV-1a, 53 bits are plenty here). It only tells "same" from "changed". */
+export function fingerprint(text) {
+    let a = 0x811c9dc5, b = 0x1000193;
+    for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        a = Math.imul(a ^ c, 0x01000193);
+        b = Math.imul(b ^ c, 0x5bd1e995);
+    }
+    return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
+export function cardPrints(data) {
+    return Object.fromEntries(Object.keys(FIELDS).map((f) => [f, fingerprint(fieldText(data, f))]));
+}
+
+/** The fields whose fingerprints differ. */
+export function changedFields(before, after) {
+    return Object.keys(FIELDS).filter((f) => before[f] !== after[f]);
+}
+
+/** Entry name -> fingerprint of what the entry says and when it comes up. Takes World Info as SillyTavern stores it. */
+export function worldPrints(world) {
+    const prints = {};
+    for (const e of Object.values(world?.entries ?? {})) {
+        let name = e.comment || e.key?.[0] || 'Entry';
+        for (let n = 2; Object.hasOwn(prints, name); n++) name = `${e.comment || e.key?.[0] || 'Entry'} (${n})`;
+        prints[name] = fingerprint(JSON.stringify([e.content, e.key, e.keysecondary, !!e.constant, !!e.disable]));
+    }
+    return prints;
+}
+
+export function changedEntries(before, after) {
+    return {
+        added: Object.keys(after).filter((n) => !Object.hasOwn(before, n)),
+        removed: Object.keys(before).filter((n) => !Object.hasOwn(after, n)),
+        changed: Object.keys(after).filter((n) => Object.hasOwn(before, n) && before[n] !== after[n]),
+    };
+}
+
+/** Splits a message into actions (*...*), speech ("...") and the rest. */
+export function messageParts(text) {
+    return String(text ?? '').split(/\n{2,}|\r\n\r\n/).map((p) => p.trim()).filter(Boolean).map((paragraph) =>
+        paragraph.split(/(\*{1,2}[^*]+\*{1,2}|"[^"]+"|“[^”]+”)/).filter(Boolean).map((part) => {
+            if (/^\*[^]+\*$/.test(part)) return { kind: 'action', text: part.replace(/^\*+|\*+$/g, '') };
+            if (/^["“]/.test(part) && part.length > 1) return { kind: 'speech', text: part };
+            return { kind: 'plain', text: part };
+        }));
+}

@@ -1,0 +1,17 @@
+{
+    "display_name": "Lore Gallery",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "dependencies": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "vmorsiani",
+    "version": "0.1.0",
+    "homePage": "https://github.com/vmorsiani/lore-gallery",
+    "auto_update": true,
+    "minimum_client_version": "1.20.0",
+    "hooks": {
+        "clean": "onClean"
+    }
+}

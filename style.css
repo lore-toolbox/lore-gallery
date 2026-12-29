@@ -1,0 +1,127 @@
+@font-face { font-family: 'Lore Gallery Title'; font-weight: 500; src: url('fonts/alegreya-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Lore Gallery Title'; font-weight: 700; src: url('fonts/alegreya-latin-700-normal.woff2') format('woff2'); }
+
+#lore_gallery_icon { position: relative; }
+#lore_gallery_icon.lg-has-update { opacity: 1; }
+#lore_gallery_icon.lg-has-update::after {
+    content: ''; position: absolute; top: 2px; right: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--SmartThemeQuoteColor);
+}
+
+/* Colours come from the theme of the user. */
+#lore_gallery_panel {
+    --lg-ink: var(--SmartThemeBodyColor);
+    --lg-accent: var(--SmartThemeQuoteColor);
+    --lg-soft: color-mix(in srgb, var(--lg-ink) 74%, transparent);
+    --lg-raise: color-mix(in srgb, var(--lg-ink) 8%, transparent);
+    --lg-line: color-mix(in srgb, var(--lg-ink) 22%, transparent);
+    --lg-title: 'Lore Gallery Title', Georgia, serif;
+    position: fixed; inset: var(--topBarBlockSize) 0 0 0 !important; width: 100vw !important; min-width: 0; max-width: none; max-height: none;
+    padding: 0; border: 0; border-radius: 0; margin: 0; text-align: left; line-height: 1.55;
+    container-type: inline-size;
+}
+#lore_gallery_panel.openDrawer { height: calc(100dvh - var(--topBarBlockSize)); }
+#lore_gallery_panel * { box-sizing: border-box; min-width: 0; }
+#lore_gallery_panel :is(h2, h3, p) { margin: 0; color: var(--lg-ink); }
+#lore_gallery_panel p { overflow-wrap: anywhere; }
+#lore_gallery_panel :is(h2, h3) { font-family: var(--lg-title); font-weight: 700; line-height: 1.05; }
+#lore_gallery_panel button { font: inherit; color: var(--lg-ink); background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; min-height: 44px; }
+#lore_gallery_panel button:disabled { opacity: .5; cursor: default; }
+#lore_gallery_panel :is(button, input, a):focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 3px; }
+#lore_gallery_panel input:is([type=search], [type=text]) {
+    height: 44px; margin: 0; padding: 0 16px; font: inherit; font-size: max(16px, 1em); color: var(--lg-ink);
+    background: var(--lg-raise); border: 1px solid var(--lg-line); border-radius: 22px;
+}
+#lore_gallery_panel .lg-probe { color: var(--lg-accent); }
+#lore_gallery_panel .lg-soft { color: var(--lg-soft); }
+#lore_gallery_panel .lg-pad { padding-inline: 40px; }
+#lore_gallery_panel .lg-link { color: var(--lg-accent); font-weight: 600; }
+#lore_gallery_panel .lg-note { padding: 48px 40px; font-size: 1.15em; }
+
+#lore_gallery_panel .lg-header { padding-block: 22px 16px; display: grid; gap: 12px; }
+#lore_gallery_panel .lg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+#lore_gallery_panel .lg-top h2 { font-size: 32px; margin-right: 10px; }
+#lore_gallery_panel .lg-pill { padding: 0 16px; border: 1px solid var(--lg-line); border-radius: 22px; background: var(--lg-raise); }
+#lore_gallery_panel .lg-pill[aria-pressed=true] { border-color: var(--lg-accent); }
+#lore_gallery_panel .lg-search { margin-left: auto !important; flex: 0 1 260px; width: auto; }
+#lore_gallery_panel .lg-filters { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+#lore_gallery_panel .lg-filters button { color: var(--lg-soft); }
+#lore_gallery_panel .lg-filters button[aria-pressed=true] { color: var(--lg-ink); font-weight: 600; box-shadow: inset 0 -2px var(--lg-accent); }
+#lore_gallery_panel .lg-add { display: grid; gap: 8px; padding: 18px; margin: 0; border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-raise); }
+#lore_gallery_panel .lg-add > div { display: flex; gap: 12px; }
+#lore_gallery_panel .lg-add input { flex: 1; border-radius: 6px; }
+#lore_gallery_panel .lg-add p:empty { display: none; }
+
+/* A world: its map fades into the panel, and the portraits stand on it. */
+#lore_gallery_panel .lg-shelf { padding-bottom: 56px; }
+#lore_gallery_panel .lg-map {
+    display: block; width: 100%; height: 330px; object-fit: cover; object-position: 50% 42%;
+    -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%);
+}
+#lore_gallery_panel .lg-world { position: relative; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 40px; align-items: end; margin-top: -190px; }
+#lore_gallery_panel .lg-title { display: grid; gap: 8px; }
+#lore_gallery_panel .lg-title h3 { font-size: clamp(38px, 5cqi, 60px); }
+#lore_gallery_panel .lg-about { font: 500 18px/1.45 var(--lg-title); max-width: 44ch; }
+#lore_gallery_panel .lg-about:empty { display: none; }
+#lore_gallery_panel .lg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(180px, 17cqi, 240px), 1fr)); gap: 18px; }
+#lore_gallery_panel .lg-plain .lg-world { grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 12px; }
+
+#lore_gallery_panel .lg-card { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 8px; background-color: #26241f; box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
+#lore_gallery_panel .lg-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+#lore_gallery_panel .lg-card img:not([src]) { display: none; }
+#lore_gallery_panel .lg-card:hover img { transform: scale(1.045); }
+#lore_gallery_panel .lg-caption { position: absolute; inset: auto 0 0; padding: 70px 16px 14px; display: grid; background: linear-gradient(transparent, rgba(12, 11, 10, .9) 65%); }
+#lore_gallery_panel .lg-name { font: 700 25px/1.1 var(--lg-title); color: #f6f3ea; overflow-wrap: anywhere; }
+#lore_gallery_panel .lg-tags { font-size: 13px; color: #d8d4c8; }
+#lore_gallery_panel .lg-badge { position: absolute; top: 12px; right: 12px; padding: 3px 11px; border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.4; background: rgba(12, 11, 10, .8); color: #f6f3ea; }
+#lore_gallery_panel .lg-badge-update { background: var(--lg-accent); color: var(--lg-on); }
+#lore_gallery_panel .lg-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding-block: 8px 40px; }
+#lore_gallery_panel .lg-footer a { color: var(--lg-soft); }
+
+/* One character */
+#lore_gallery_panel .lg-bot { max-width: 1240px; margin: 0 auto; padding-block: 14px 56px; }
+#lore_gallery_panel .lg-back { color: var(--lg-soft); margin-bottom: 8px; }
+#lore_gallery_panel .lg-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+#lore_gallery_panel .lg-face { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; object-position: 50% 15%; border-radius: 8px; background-color: var(--lg-raise); }
+#lore_gallery_panel .lg-side, #lore_gallery_panel .lg-rest { display: grid; gap: 22px; }
+#lore_gallery_panel .lg-side > div:first-child { display: grid; gap: 6px; }
+#lore_gallery_panel .lg-side h2 { font-size: clamp(38px, 5cqi, 58px); overflow-wrap: anywhere; }
+#lore_gallery_panel .lg-line { font: 500 20px/1.4 var(--lg-title); }
+#lore_gallery_panel .lg-line:empty { display: none; }
+#lore_gallery_panel .lg-actions { display: grid; gap: 12px; justify-items: start; }
+#lore_gallery_panel .lg-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+#lore_gallery_panel .lg-main { min-height: 52px; padding: 0 28px; border-radius: 6px; font-size: 1.1em; font-weight: 600; background: var(--lg-accent); color: var(--lg-on); }
+#lore_gallery_panel .lg-add .lg-main { min-height: 44px; padding: 0 20px; font-size: 1em; }
+#lore_gallery_panel .lg-second { min-height: 52px; padding: 0 20px; border-radius: 6px; border: 1px solid var(--lg-line); }
+#lore_gallery_panel .lg-check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+#lore_gallery_panel .lg-check input { flex: none; }
+#lore_gallery_panel .lg-bar { width: 100%; height: 8px; border-radius: 4px; background: var(--lg-line); overflow: hidden; }
+#lore_gallery_panel .lg-bar div { height: 100%; width: 40%; border-radius: 4px; background: var(--lg-accent); animation: lore-gallery-bar 1.1s ease-in-out infinite alternate; }
+@keyframes lore-gallery-bar { from { transform: translateX(0); } to { transform: translateX(150%); } }
+#lore_gallery_panel .lg-message { display: grid; gap: 8px; padding: 20px 22px; border-radius: 10px; background: var(--lg-raise); }
+#lore_gallery_panel .lg-action { color: var(--SmartThemeEmColor); font-style: italic; }
+#lore_gallery_panel .lg-speech { color: var(--SmartThemeQuoteColor); }
+#lore_gallery_panel .lg-notes { white-space: pre-line; }
+#lore_gallery_panel .lg-inside { border-radius: 10px; overflow: hidden; background: var(--lg-raise); }
+#lore_gallery_panel .lg-inside img { display: block; width: 100%; height: 190px; object-fit: cover; object-position: 50% 45%; }
+#lore_gallery_panel .lg-inside > div { display: grid; gap: 6px; padding: 16px 22px 20px; }
+#lore_gallery_panel .lg-inside h3 { font-size: 26px; }
+
+@container (max-width: 760px) {
+    #lore_gallery_panel .lg-pad { padding-inline: 16px; }
+    #lore_gallery_panel .lg-note { padding: 32px 16px; }
+    #lore_gallery_panel .lg-search { flex: 1 1 100%; margin-left: 0 !important; }
+    #lore_gallery_panel .lg-filters { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+    #lore_gallery_panel .lg-filters button { flex: none; }
+    #lore_gallery_panel .lg-map { height: 220px; }
+    #lore_gallery_panel .lg-world { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: -64px; }
+    #lore_gallery_panel .lg-shelf:not(.lg-plain) .lg-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 16px; margin-inline: -16px; padding: 0 16px 24px; gap: 12px; }
+    #lore_gallery_panel .lg-shelf:not(.lg-plain) .lg-card { flex: 0 0 62%; scroll-snap-align: start; }
+    #lore_gallery_panel .lg-plain .lg-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    #lore_gallery_panel .lg-shelf { padding-bottom: 32px; }
+    #lore_gallery_panel .lg-two { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    #lore_gallery_panel .lg-face { max-height: 350px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #lore_gallery_panel .lg-card img { transition: none; }
+    #lore_gallery_panel .lg-bar div { animation: none; width: 100%; }
+}
