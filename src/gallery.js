@@ -1,6 +1,7 @@
 // The gallery itself: what is on the screen, and what the buttons do.
 import { messageParts } from './card.js';
 import { loadBot, loadLibrary, loadWorldPage, parseLink } from './library.js';
+import { languageChoices, languageFromTags, languageName, speaks, withoutLanguage } from './language.js';
 import { compare, fieldNames, findCharacter, install, openChat, update } from './install.js';
 import { beforeUninstall, uninstall } from './uninstall.js';
 import { MINE, myCharacters, readMine } from './mine.js';
@@ -23,6 +24,8 @@ function h(tag, props, ...children) {
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const list = (names, most = 8) => names.length > most ? `${names.slice(0, most).join(', ')} and ${names.length - most} more` : names.join(', ');
 
+const languageBadge = (code) => h('span', { className: 'lg-badge lg-badge-language', title: languageName(code) }, code.toUpperCase());
+
 export class Gallery {
     constructor(settings, save, official) {
         Object.assign(this, { settings, save, official });
@@ -32,6 +35,7 @@ export class Gallery {
         this.link = settings.libraries[0] ?? '';
         this.filter = 'All';
         this.search = '';
+        this.language = '';
         this.more = new Set();
         this.body = h('div', { className: 'lg-body' });
         this.panel = h('div', { id: 'lore_gallery_panel', className: 'drawer-content closedDrawer' }, this.body);
@@ -177,7 +181,7 @@ export class Gallery {
         const name = (link) => link === MINE ? 'My characters' : link === this.official ? 'Official library' : parseLink(link).name;
         const tabs = [MINE, ...this.settings.libraries].map((link) => h('button', {
             className: 'lg-pill', type: 'button', ariaPressed: String(link === this.link), title: link === MINE ? 'The characters already in SillyTavern' : link,
-            onclick: () => { this.link = link; this.filter = 'All'; this.search = ''; this.home(); },
+            onclick: () => { this.link = link; this.filter = 'All'; this.search = ''; this.language = ''; this.home(); },
         }, name(link)));
         const search = h('input', {
             type: 'search', id: 'lore_gallery_search', className: 'lg-search', placeholder: 'Search', ariaLabel: 'Search', value: this.search,
@@ -207,13 +211,24 @@ export class Gallery {
             type: 'button', ariaPressed: String(name === this.filter),
             onclick: () => { this.filter = name; this.drawShelves(); },
         }, name === 'Updates' ? `Updates (${updates})` : name)));
+
+        const languages = languageChoices(bots);
+        if (!languages.some(([code]) => code === this.language)) this.language = '';
+        if (!languages.length) return;
+        const select = h('select', {
+            id: 'lore_gallery_language', className: 'lg-language', ariaLabel: 'Language',
+            onchange: (e) => { this.language = e.target.value; this.drawShelves(); this.filters.querySelector('select')?.focus(); },
+        }, [['', 'All languages'], ...languages].map(([code, name]) => h('option', { value: code }, name)));
+        select.value = this.language;
+        this.filters.append(select);
     }
 
     drawShelves() {
         this.drawFilters();
         const words = this.search.trim().toLowerCase();
         const fits = (b) => (this.filter === 'All' || (this.filter === 'Installed' ? this.record(b) : this.filter === 'Updates' ? this.updates.has(this.key(b)) : b.tags.includes(this.filter)))
-            && (!words || [b.name, b.group, ...b.tags].join(' ').toLowerCase().includes(words));
+            && speaks(b, this.language)
+            && (!words || [b.name, b.group, b.language && languageName(b.language), ...b.tags].join(' ').toLowerCase().includes(words));
         const shelves = this.current.groups.map((group) => [group, group.bots.filter(fits)]).filter(([, bots]) => bots.length);
         this.reader.disconnect();
         this.shelves.replaceChildren(...shelves.map(([group, bots]) => this.shelf(group, bots)));
@@ -221,7 +236,7 @@ export class Gallery {
             const empty = !this.current.groups.length;
             this.shelves.append(h('div', { className: 'lg-note' },
                 h('p', null, empty && this.current.mine ? 'No character here yet. Install one from a library.' : empty ? 'This repo holds no PNG images.' : 'Nobody here matches that.'),
-                !empty && h('button', { className: 'lg-link', type: 'button', onclick: () => { this.search = ''; this.filter = 'All'; this.home(); } }, 'Show everyone')));
+                !empty && h('button', { className: 'lg-link', type: 'button', onclick: () => { this.search = ''; this.filter = 'All'; this.language = ''; this.home(); } }, 'Show everyone')));
         }
         if (this.current.mine) return;
         const extra = [h('a', { href: this.current.repo.url, target: '_blank', rel: 'noopener noreferrer' }, 'See the repo of this library')];
@@ -258,8 +273,9 @@ export class Gallery {
         const picture = h('img', { alt: '', loading: 'lazy' });
         const name = h('span', { className: 'lg-name' }, bot.name);
         const button = h('button', {
-            type: 'button', className: 'lg-card', ariaLabel: `${bot.name}${update ? ', update available' : record ? ', installed' : ''}`, onclick: () => this.open(bot),
+            type: 'button', className: 'lg-card', ariaLabel: `${bot.name}${bot.language ? `, ${languageName(bot.language)}` : ''}${update ? ', update available' : record ? ', installed' : ''}`, onclick: () => this.open(bot),
         }, picture, h('span', { className: 'lg-caption' }, name, h('span', { className: 'lg-tags' }, bot.tags.slice(0, 2).join(', '))),
+        bot.language && languageBadge(bot.language),
         (record || update) && h('span', { className: `lg-badge${update ? ' lg-badge-update' : ''}` }, update ? 'Update' : 'Installed'));
         if (bot.thumbnail) {
             picture.src = bot.thumbnail;
@@ -275,8 +291,21 @@ export class Gallery {
                         return;
                     }
                     bot.name = name.textContent = file.card.name;
-                    if (bot.unread && Array.isArray(file.card.tags)) bot.tags = file.card.tags.filter((t) => typeof t === 'string');
+                    if (bot.unread && Array.isArray(file.card.tags)) {
+                        const tags = file.card.tags.filter((t) => typeof t === 'string');
+                        bot.language = languageFromTags(tags);
+                        bot.tags = withoutLanguage(tags, bot.language);
+                    }
                     bot.unread = false;
+                    if (bot.language) {
+                        if (!button.querySelector('.lg-badge-language')) button.append(languageBadge(bot.language));
+                        if (document.activeElement?.id !== 'lore_gallery_language') this.drawFilters();
+                    }
+                    if (!speaks(bot, this.language)) { // the user is looking for another language
+                        button.remove();
+                        dropped(bot);
+                        return;
+                    }
                     button.querySelector('.lg-tags').textContent = bot.tags.slice(0, 2).join(', ');
                     button.ariaLabel = bot.name;
                     picture.src = file.picture;
@@ -311,6 +340,7 @@ export class Gallery {
                 this.link = url;
                 this.filter = 'All';
                 this.search = '';
+                this.language = '';
                 this.home();
             } catch (error) {
                 message.textContent = error.status === 404 ? 'No public repo there. Check the link.' : error.message;
@@ -330,6 +360,7 @@ export class Gallery {
         this.save();
         this.link = this.settings.libraries[0] ?? this.official;
         this.filter = 'All';
+        this.language = '';
         this.home();
     }
 
@@ -346,7 +377,7 @@ export class Gallery {
         const rest = h('div', { className: 'lg-rest' });
         const back = h('button', { type: 'button', className: 'lg-back', onclick: () => this.home() }, '← Gallery');
         const main = h('main', { className: 'lg-pad lg-bot' }, back, h('div', { className: 'lg-two' }, face,
-            h('div', { className: 'lg-side' }, h('div', null, h('h2', null, bot.name), line, h('p', { className: 'lg-soft' }, bot.tags.join(', '))), actions, rest)));
+            h('div', { className: 'lg-side' }, h('div', null, h('h2', null, bot.name), line, h('p', { className: 'lg-soft' }, bot.language && h('span', { className: 'lg-spoken' }, languageName(bot.language)), bot.tags.join(', '))), actions, rest)));
         this.body.replaceChildren(main);
         this.panel.scrollTop = 0;
         back.focus({ preventScroll: true });

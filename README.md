@@ -7,6 +7,7 @@ A gallery for [SillyTavern](https://github.com/SillyTavern/SillyTavern). Browse 
 - **Characters come with their world.** The world goes into your World Info and is linked to the character. Untick it if you only want the character.
 - **Updates.** When the author publishes a new version, the map icon shows a dot. You see what changed before you update. Your chats stay, and so does what you edited yourself, unless you say otherwise.
 - **Any library.** Paste the link of a public GitHub or GitLab repo that holds character PNGs. It does not need anything special.
+- **Languages.** A badge shows the language of a character when its author gave one, in the library or as a tag such as "French". With two languages or more, you can filter on it.
 - **My characters.** The characters you already have, in the same gallery. Click one to open its chat.
 - It takes the colours of your SillyTavern theme, and works on a phone.
 

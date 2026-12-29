@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardPrints, changedEntries, changedFields, messageParts, readCard, worldPrints } from '../src/card.js';
+import { UNKNOWN, languageChoices, languageCode, languageFromTags, languageName, speaks, withoutLanguage } from '../src/language.js';
 import { parseLink, readWorldPage } from '../src/library.js';
 
 function png(chunks) {
@@ -45,4 +46,18 @@ test('understands links', () => {
 test('reads the page of a world', () => {
     const page = readWorldPage('# Town\n\nA *small* town.\n\n![Map](images/map.jpg)\n\n## Who\n\n### Ann\n\n![Ann](a.png)\n\n<!-- get -->\n\n[**Download**](x) · 3 cards\n\n<!-- /get -->\n\nShe sells hats.\n\nTags: x');
     assert.deepEqual(page, { about: 'A small town.', picture: 'images/map.jpg', lines: { Ann: 'She sells hats.' } });
+});
+
+test('languages: known codes only, filter from two languages on, tag not repeated', () => {
+    assert.equal(languageCode('FR'), 'fr');
+    assert.equal(languageCode('pt_br'), 'pt-BR');
+    for (const wrong of ['', 'French!', 'xx', 3, undefined]) assert.equal(languageCode(wrong), '');
+    assert.equal(languageName('fr'), 'French');
+    assert.deepEqual(withoutLanguage(['Comedy', 'French', 'Français'], 'fr'), ['Comedy']);
+    assert.deepEqual(languageChoices([{ language: 'fr' }, { language: '' }]), []);
+    assert.deepEqual(languageChoices([{ language: 'fr' }, { language: '' }, { language: 'en' }]).map((c) => c[1]), ['English', 'French', 'Not specified']);
+    assert.equal(languageFromTags(['Comedy', 'français', 'English']), 'fr');
+    assert.equal(languageFromTags(['Adventure']), '');
+    assert.ok(speaks({ language: '', unread: true }, 'en'));
+    assert.ok(speaks({ language: '' }, UNKNOWN) && speaks({ language: 'fr' }, '') && !speaks({ language: 'fr' }, 'en'));
 });

@@ -1,6 +1,7 @@
 // Reads a library: a git repo that holds character PNGs. Repos made by Lore Builder have an index (library.json)
 // and a page for each world. Any other repo works too: its PNGs are listed and read one by one.
 import { readCard } from './card.js';
+import { languageCode, withoutLanguage } from './language.js';
 
 const segments = (path) => path.split('/').map(encodeURIComponent).join('/');
 
@@ -73,7 +74,8 @@ function fromIndex(repo, index) {
         key: text(i.key) || i.path,
         name: text(i.name) || i.path.split('/').pop().replace(/\.png$/i, ''),
         group: text(i.world) || repo.name,
-        tags: Array.isArray(i.tags) ? i.tags.filter(text) : [],
+        language: languageCode(i.language),
+        tags: withoutLanguage(Array.isArray(i.tags) ? i.tags.filter(text) : [], languageCode(i.language)),
         thumbnail: text(i.thumbnail) ? fileUrl(repo, i.thumbnail) : '',
     }));
     return { bots, folders: worlds };
