@@ -24,6 +24,7 @@ export const languageName = (code) => nameIn(code, 'en');
 // The languages Lore Builder offers. Inside a PNG, the language is only a tag with its name.
 const OFFERED = 'en ar zh cs nl fil fr de el hi hu id it ja ko pl pt ro ru es sv th tr uk vi'.split(' ');
 const byName = new Map(OFFERED.flatMap((code) => [[nameIn(code, 'en').toLowerCase(), code], [nameIn(code, code).toLowerCase(), code]]));
+byName.set('bahasa indonesia', 'id'); // browsers only say "Indonesia"
 
 /** The language named by the tags of a card, or nothing. */
 export const languageFromTags = (tags) => tags.map((tag) => byName.get(tag.trim().toLowerCase())).find(Boolean) ?? '';

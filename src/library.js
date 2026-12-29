@@ -1,6 +1,7 @@
-// Reads a library: a git repo that holds character PNGs. Repos made by Lore Builder have an index (library.json)
+// Reads a library: a git repo that holds character PNGs, or a folder of this device. Repos made by Lore Builder have an index (library.json)
 // and a page for each world. Any other repo works too: its PNGs are listed and read one by one.
 import { readCard } from './card.js';
+import { folderAddress, folderBots, folderFile, folderName, isFolder, openFolder } from './folder.js';
 import { languageCode, withoutLanguage } from './language.js';
 
 const segments = (path) => path.split('/').map(encodeURIComponent).join('/');
@@ -43,8 +44,21 @@ export function parseLink(text) {
     throw new Error('Only GitHub and GitLab links work for now.');
 }
 
+/** One file of a library. A folder answers like a repo does: 404 when the file is not there. */
+async function read(repo, path, id, options) {
+    if (repo.host !== 'folder') return get(fileUrl(repo, path, id), options);
+    const file = folderFile(repo.url, path);
+    if (!file) throw Object.assign(new Error('This file is no longer in the folder.'), { status: 404 });
+    try {
+        return new Response(await file.arrayBuffer());
+    } catch {
+        throw new Error('This file changed since the folder was opened. Read the folder again.');
+    }
+}
+
 /** Address of one file of the repo. `id` is there so that a changed file is not served from the browser's cache. */
 function fileUrl(repo, path, id = '') {
+    if (repo.host === 'folder') return folderAddress(repo.url, path);
     if (repo.host === 'github') return `https://raw.githubusercontent.com/${segments(repo.project)}/${segments(repo.branch)}/${segments(path)}${id ? `?v=${encodeURIComponent(id)}` : ''}`;
     return `https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.project)}/repository/files/${encodeURIComponent(path)}/raw?ref=${encodeURIComponent(repo.branch)}${id ? `&v=${encodeURIComponent(id)}` : ''}`;
 }
@@ -97,14 +111,17 @@ function fromFiles(repo, files) {
 
 /** Loads a library: { repo, groups: [{ name, folder, bots }] } */
 export async function loadLibrary(link) {
-    const repo = parseLink(link);
+    const repo = isFolder(link) ? { host: 'folder', name: folderName(link), url: link } : parseLink(link);
+    if (repo.host === 'folder') await openFolder(link);
     let index = null;
     try {
-        index = await (await get(fileUrl(repo, 'library.json'), { cache: 'no-cache' })).json();
+        index = await (await read(repo, 'library.json', '', { cache: 'no-cache' })).json();
     } catch (error) {
         if (error.status !== 404 && !(error instanceof SyntaxError)) throw error;
     }
-    const { bots, folders } = index?.format === 'lore-builder-library' && Array.isArray(index.images) ? fromIndex(repo, index) : fromFiles(repo, await listFiles(repo));
+    const { bots, folders } = index?.format === 'lore-builder-library' && Array.isArray(index.images) ? fromIndex(repo, index)
+        : repo.host === 'folder' ? { bots: await folderBots(link), folders: new Map() }
+            : fromFiles(repo, await listFiles(repo));
     const groups = new Map();
     for (const bot of bots) {
         if (!groups.has(bot.group)) groups.set(bot.group, { name: bot.group, folder: folders.get(bot.group) ?? '', bots: [] });
@@ -140,7 +157,7 @@ export function readWorldPage(markdown) {
 export async function loadWorldPage(repo, folder) {
     if (!folder) return null;
     try {
-        const page = readWorldPage(await (await get(fileUrl(repo, `${folder}/README.md`), { cache: 'no-cache' })).text());
+        const page = readWorldPage(await (await read(repo, `${folder}/README.md`, '', { cache: 'no-cache' })).text());
         const inside = page.picture && !/^[a-z]+:|^\/|\.\./i.test(page.picture);
         return { ...page, picture: inside ? fileUrl(repo, `${folder}/${decodeURIComponent(page.picture)}`) : '' };
     } catch {
@@ -152,10 +169,10 @@ const files = new Map();
 
 /** Downloads one character: { blob, picture, card }. `card` is null when the PNG holds no character. */
 export function loadBot(repo, bot) {
-    const url = fileUrl(repo, bot.path, bot.id);
+    const url = repo.host === 'folder' ? `${repo.url}|${bot.path}|${bot.id}` : fileUrl(repo, bot.path, bot.id);
     if (!files.has(url)) {
         files.set(url, (async () => {
-            const blob = new Blob([await (await get(url)).arrayBuffer()], { type: 'image/png' });
+            const blob = new Blob([await (await read(repo, bot.path, bot.id)).arrayBuffer()], { type: 'image/png' });
             return { blob, picture: URL.createObjectURL(blob), card: readCard(await blob.arrayBuffer()) };
         })().catch((error) => { files.delete(url); throw error; }));
     }

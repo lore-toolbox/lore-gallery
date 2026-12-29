@@ -2,6 +2,7 @@
 import { messageParts } from './card.js';
 import { loadBot, loadLibrary, loadWorldPage, parseLink } from './library.js';
 import { languageChoices, languageFromTags, languageName, speaks, withoutLanguage } from './language.js';
+import { ClosedFolder, chooseFolder, closeFolder, folderName, forgetFolder, isFolder, isLive, remembers, reopenFolder } from './folder.js';
 import { compare, fieldNames, findCharacter, install, openChat, update } from './install.js';
 import { beforeUninstall, uninstall } from './uninstall.js';
 import { MINE, myCharacters, readMine } from './mine.js';
@@ -32,7 +33,7 @@ export class Gallery {
         this.libraries = new Map(); // link -> promise of the library
         this.pages = new Map(); // world folder address -> promise of its page
         this.updates = new Set(); // keys of installed characters that have an update
-        this.link = settings.libraries[0] ?? '';
+        this.link = settings.libraries.includes(settings.last) ? settings.last : settings.libraries[0] ?? '';
         this.filter = 'All';
         this.search = '';
         this.language = '';
@@ -69,7 +70,9 @@ export class Gallery {
         this.panel.classList.replace('closedDrawer', 'openDrawer');
         this.icon.classList.replace('closedIcon', 'openIcon');
         this.readableAccent();
-        this.home();
+        // The files of a folder may have changed while the gallery was closed.
+        if (isLive(this.link)) this.readAgain(this.link);
+        else this.home();
     }
 
     close() {
@@ -95,6 +98,47 @@ export class Gallery {
             this.libraries.set(link, loadLibrary(link).catch((error) => { this.libraries.delete(link); throw error; }));
         }
         return this.libraries.get(link);
+    }
+
+    /** Reads a folder again. With `ask`, from a click, the user may have to choose it again. */
+    async readAgain(link, ask = false) {
+        const open = await reopenFolder(link, ask).catch(() => false); // moved, deleted, or not allowed
+        if (!open && ask) {
+            let chosen;
+            try {
+                chosen = await chooseFolder();
+            } catch (error) {
+                return this.tell(error);
+            }
+            if (!chosen) return;
+            this.dropLibrary(chosen);
+            return this.useLibrary(chosen);
+        }
+        if (!open) closeFolder(link); // the first screen then offers to open it
+        this.dropLibrary(link);
+        if (this.link === link) await this.home();
+    }
+
+    /** Forgets what was read, not what was installed. */
+    dropLibrary(link) {
+        this.libraries.delete(link);
+        for (const id of [...this.pages.keys()]) if (id.startsWith(`${link}|`)) this.pages.delete(id);
+    }
+
+    /** Shows a library that was just added. */
+    useLibrary(link) {
+        if (!this.settings.libraries.includes(link)) this.settings.libraries.push(link);
+        this.save();
+        this.link = link;
+        this.filter = 'All';
+        this.search = '';
+        this.language = '';
+        return this.home();
+    }
+
+    tell(error) {
+        console.error('[Lore Gallery]', error);
+        toastr.error(error.message, 'Lore Gallery');
     }
 
     worldPage(repo, folder) {
@@ -165,22 +209,36 @@ export class Gallery {
             const library = await this.library(this.link);
             if (this.turn !== turn) return;
             this.current = library;
+            if (!library.mine && this.settings.last !== this.link) {
+                this.settings.last = this.link;
+                this.save();
+            }
             if (!library.mine) this.noteUpdates(this.link, library);
             this.shelves = h('main');
             this.body.replaceChildren(this.header(library), this.shelves);
             this.drawShelves();
         } catch (error) {
             if (this.turn !== turn) return;
+            if (error instanceof ClosedFolder) return this.closedFolder();
             this.body.replaceChildren(this.header(null), h('div', { className: 'lg-note' },
                 h('p', { role: 'alert' }, error.message),
                 h('button', { className: 'lg-link', type: 'button', onclick: () => this.home() }, 'Try again')));
         }
     }
 
+    /** A folder that the browser closed, with the reload of the page or on another device. */
+    closedFolder() {
+        const { link } = this;
+        this.body.replaceChildren(this.header(null), h('div', { className: 'lg-note lg-closed' },
+            h('p', null, `This library is the folder “${folderName(link)}” on your device. The browser closes it when the page reloads.`),
+            h('button', { className: 'lg-main', type: 'button', onclick: () => this.readAgain(link, true) }, 'Open it again'),
+            h('button', { className: 'lg-link', type: 'button', onclick: () => this.removeLibrary() }, 'Remove this library')));
+    }
+
     header(library) {
-        const name = (link) => link === MINE ? 'My characters' : link === this.official ? 'Official library' : parseLink(link).name;
+        const name = (link) => link === MINE ? 'My characters' : link === this.official ? 'Official library' : isFolder(link) ? folderName(link) : parseLink(link).name;
         const tabs = [MINE, ...this.settings.libraries].map((link) => h('button', {
-            className: 'lg-pill', type: 'button', ariaPressed: String(link === this.link), title: link === MINE ? 'The characters already in SillyTavern' : link,
+            className: 'lg-pill', type: 'button', ariaPressed: String(link === this.link), title: link === MINE ? 'The characters already in SillyTavern' : isFolder(link) ? 'A folder on your device' : link,
             onclick: () => { this.link = link; this.filter = 'All'; this.search = ''; this.language = ''; this.home(); },
         }, name(link)));
         const search = h('input', {
@@ -235,11 +293,11 @@ export class Gallery {
         if (!shelves.length) {
             const empty = !this.current.groups.length;
             this.shelves.append(h('div', { className: 'lg-note' },
-                h('p', null, empty && this.current.mine ? 'No character here yet. Install one from a library.' : empty ? 'This repo holds no PNG images.' : 'Nobody here matches that.'),
+                h('p', null, empty && this.current.mine ? 'No character here yet. Install one from a library.' : empty ? 'No character here.' : 'Nobody here matches that.'),
                 !empty && h('button', { className: 'lg-link', type: 'button', onclick: () => { this.search = ''; this.filter = 'All'; this.language = ''; this.home(); } }, 'Show everyone')));
         }
         if (this.current.mine) return;
-        const extra = [h('a', { href: this.current.repo.url, target: '_blank', rel: 'noopener noreferrer' }, 'See the repo of this library')];
+        const extra = [isFolder(this.link) ? h('button', { className: 'lg-link', type: 'button', onclick: () => this.readAgain(this.link, true) }, 'Read the folder again') : h('a', { href: this.current.repo.url, target: '_blank', rel: 'noopener noreferrer' }, 'See the repo of this library')];
         if (this.link !== this.official) extra.push(h('button', { className: 'lg-link', type: 'button', onclick: () => this.removeLibrary() }, 'Remove this library'));
         this.shelves.append(h('footer', { className: 'lg-pad lg-footer' }, extra));
     }
@@ -335,18 +393,31 @@ export class Gallery {
                 const { url } = parseLink(input.value);
                 const library = await this.library(url);
                 if (!library.groups.length) throw new Error('This repo holds no PNG images.');
-                if (!this.settings.libraries.includes(url)) this.settings.libraries.push(url);
-                this.save();
-                this.link = url;
-                this.filter = 'All';
-                this.search = '';
-                this.language = '';
-                this.home();
+                await this.useLibrary(url);
             } catch (error) {
                 message.textContent = error.status === 404 ? 'No public repo there. Check the link.' : error.message;
                 add.disabled = false;
             }
         });
+        const folder = h('div', { className: 'lg-folder' },
+            h('button', { type: 'button', className: 'lg-second', onclick: async () => {
+                try {
+                    const link = await chooseFolder();
+                    if (!link) return;
+                    message.textContent = 'Reading the folder…';
+                    this.dropLibrary(link);
+                    if (!(await this.library(link)).groups.length) {
+                        if (!this.settings.libraries.includes(link)) await forgetFolder(link);
+                        this.dropLibrary(link);
+                        throw new Error('This folder holds no character PNGs.');
+                    }
+                    await this.useLibrary(link);
+                } catch (error) {
+                    message.textContent = error.message;
+                }
+            } }, 'Open a folder…'),
+            h('p', { className: 'lg-soft' }, `Or character PNGs on this device, such as the Library folder of Lore Builder. No internet needed. The files stay on your device, and only a character you install is copied to SillyTavern.${remembers() ? '' : ' Your browser may call this an upload, but nothing is sent.'}`));
+        form.append(folder);
         this.form.replaceChildren(form);
         input.focus();
     }
@@ -354,6 +425,8 @@ export class Gallery {
     async removeLibrary() {
         const { Popup } = SillyTavern.getContext();
         if (!await Popup.show.confirm('Remove this library?', 'The characters you installed from it stay in SillyTavern, but you no longer see their updates.')) return;
+        if (isFolder(this.link)) await forgetFolder(this.link);
+        this.dropLibrary(this.link);
         const at = this.settings.libraries.indexOf(this.link);
         if (at >= 0) this.settings.libraries.splice(at, 1);
         for (const key of [...this.updates]) if (key.startsWith(`${this.link}|`)) this.updates.delete(key);

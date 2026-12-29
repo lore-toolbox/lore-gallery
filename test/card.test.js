@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardPrints, changedEntries, changedFields, messageParts, readCard, worldPrints } from '../src/card.js';
+import { bytesPrint, cardPrints, changedEntries, changedFields, messageParts, readCard, worldPrints } from '../src/card.js';
 import { UNKNOWN, languageChoices, languageCode, languageFromTags, languageName, speaks, withoutLanguage } from '../src/language.js';
 import { parseLink, readWorldPage } from '../src/library.js';
 
@@ -57,7 +57,16 @@ test('languages: known codes only, filter from two languages on, tag not repeate
     assert.deepEqual(languageChoices([{ language: 'fr' }, { language: '' }]), []);
     assert.deepEqual(languageChoices([{ language: 'fr' }, { language: '' }, { language: 'en' }]).map((c) => c[1]), ['English', 'French', 'Not specified']);
     assert.equal(languageFromTags(['Comedy', 'français', 'English']), 'fr');
+    assert.equal(languageFromTags(['Bahasa Indonesia']), 'id');
     assert.equal(languageFromTags(['Adventure']), '');
     assert.ok(speaks({ language: '', unread: true }, 'en'));
     assert.ok(speaks({ language: '' }, UNKNOWN) && speaks({ language: 'fr' }, '') && !speaks({ language: 'fr' }, 'en'));
+});
+
+test('files: the same bytes have the same fingerprint, a changed one has not', () => {
+    const file = new Uint8Array(1000).fill(7);
+    const before = bytesPrint(file.buffer);
+    assert.equal(bytesPrint(file.slice().buffer), before);
+    file[999] = 8;
+    assert.notEqual(bytesPrint(file.buffer), before);
 });

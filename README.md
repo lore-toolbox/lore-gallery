@@ -7,6 +7,7 @@ A gallery for [SillyTavern](https://github.com/SillyTavern/SillyTavern). Browse 
 - **Characters come with their world.** The world goes into your World Info and is linked to the character. Untick it if you only want the character.
 - **Updates.** When the author publishes a new version, the map icon shows a dot. You see what changed before you update. Your chats stay, and so does what you edited yourself, unless you say otherwise.
 - **Any library.** Paste the link of a public GitHub or GitLab repo that holds character PNGs. It does not need anything special.
+- **Your own folder.** No git and no internet? **+ Add a library > Open a folder…** shows the character PNGs of a folder on your device, such as the Library folder of [Lore Builder](https://github.com/lore-toolbox/lore-builder).
 - **Languages.** A badge shows the language of a character when its author gave one, in the library or as a tag such as "French". With two languages or more, you can filter on it.
 - **My characters.** The characters you already have, in the same gallery. Click one to open its chat.
 - It takes the colours of your SillyTavern theme, and works on a phone.
@@ -29,7 +30,7 @@ For maps, texts and tags like in the pictures above, make your worlds with [Lore
 
 ## What it sends, and where
 
-Nothing about you, your chats or your characters. It only downloads public files from GitHub or GitLab: when you open a library, and when SillyTavern starts, to look for updates of the characters you installed from it. No account, no key, no server plugin, no tracking.
+Nothing about you, your chats or your characters. It only downloads public files from GitHub or GitLab: when you open a library, and when SillyTavern starts, to look for updates of the characters you installed from it. No account, no key, no server plugin, no tracking. A folder of your device is only read in the page: a character goes to SillyTavern when you install it.
 
 The characters are made by other people. Read them before you chat, like any card you download.
 
@@ -38,6 +39,7 @@ The characters are made by other people. Read them before you chat, like any car
 - Each installed character gets its own World Info, named by its author. If you already have one with that name, yours is left alone and the new one gets a number.
 - **Uninstall** is on the page of every character you installed from the gallery. It asks first, and keeps the world and the chats unless you tick them. Deleting the character in SillyTavern as usual works too.
 - Chats you keep belong to the file name of the character. They come back when you install it again, but another character with the same name would find them too.
+- Browsers close a folder when the page reloads. Chrome and Edge can open it again with one click when SillyTavern runs on the same computer or on https. Elsewhere, you choose it again.
 - GitHub allows 60 lists an hour for repos without an index. If you see "Too many requests for now", wait a little.
 
 Problems and ideas: [open an issue](https://github.com/lore-toolbox/lore-gallery/issues).

@@ -1,4 +1,5 @@
 // Lore Gallery: browse characters and their worlds from git libraries, and install them.
+import { forgetAllFolders } from './src/folder.js';
 import { Gallery } from './src/gallery.js';
 
 const NAME = 'lore_gallery';
@@ -48,5 +49,6 @@ eventSource.once(event_types.APP_READY, () => {
 /** "Clean extension data": forgets the libraries. The characters stay. */
 export function onClean() {
     delete SillyTavern.getContext().extensionSettings[NAME];
+    forgetAllFolders();
     saveSettingsDebounced();
 }

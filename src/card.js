@@ -52,6 +52,17 @@ function fieldText(data, field) {
     return (Array.isArray(value) ? value.join('\u0000') : String(value ?? '')).replace(/\r\n/g, '\n').trim();
 }
 
+/** The same idea for the bytes of a file. */
+export function bytesPrint(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let a = 0x811c9dc5, b = 0x1000193;
+    for (let i = 0; i < bytes.length; i++) {
+        a = Math.imul(a ^ bytes[i], 0x01000193);
+        b = Math.imul(b ^ bytes[i], 0x5bd1e995) ^ (b >>> 13);
+    }
+    return `${bytes.length}-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
 /** A short fingerprint (FNV-1a, 53 bits are plenty here). It only tells "same" from "changed". */
 export function fingerprint(text) {
     let a = 0x811c9dc5, b = 0x1000193;
