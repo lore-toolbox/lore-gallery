@@ -4,6 +4,23 @@ import { readCard } from './card.js';
 import { folderAddress, folderBots, folderFile, folderName, isFolder, openFolder } from './folder.js';
 import { languageCode, withoutLanguage } from './language.js';
 
+export const OFFICIAL = 'https://github.com/lore-toolbox/lore-library';
+// Where it was before. GitHub sends the former addresses on, but they would make it look like another library.
+const FORMER = /^https:\/\/github\.com\/(?:vmorsiani|lore-toolbox)\/lore-builder-library(?=$|\|)/i;
+const currentLink = (text) => text.replace(FORMER, OFFICIAL);
+
+/** The settings with the address of today, in the libraries and in the keys of what was installed. */
+export function withCurrentLinks({ libraries, installed, last }) {
+    const records = Object.entries(installed);
+    const former = records.filter(([key]) => FORMER.test(key)).map(([key, record]) => [currentLink(key), record]);
+    return {
+        libraries: [...new Set(libraries.map(currentLink))],
+        // Installed from both addresses: the one from today's is the latest.
+        installed: Object.fromEntries([...former, ...records.filter(([key]) => !FORMER.test(key))]),
+        ...(last && { last: currentLink(last) }),
+    };
+}
+
 const segments = (path) => path.split('/').map(encodeURIComponent).join('/');
 
 async function get(url, options) {
@@ -19,10 +36,11 @@ async function get(url, options) {
 }
 
 /** Turns what someone pasted into a host, a project and a branch. Throws a message to show. */
-export function parseLink(text) {
+export function parseLink(pasted) {
+    const text = pasted.trim();
     let url;
     try {
-        url = new URL(/^[a-z]+:\/\//i.test(text.trim()) ? text.trim() : `https://${text.trim()}`);
+        url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`);
     } catch {
         throw new Error('That is not a link.');
     }
@@ -31,6 +49,7 @@ export function parseLink(text) {
         if (parts.length < 2) throw new Error('The link of a GitHub repo looks like https://github.com/name/repo');
         const name = parts[1].replace(/\.git$/, '');
         const branch = parts[2] === 'tree' && parts[3] ? parts[3] : 'HEAD';
+        if (branch === 'HEAD' && FORMER.test(`https://github.com/${parts[0]}/${name}`)) return parseLink(OFFICIAL);
         return { host: 'github', project: `${parts[0]}/${name}`, branch, name, url: `https://github.com/${parts[0]}/${name}${branch === 'HEAD' ? '' : `/tree/${segments(branch)}`}` };
     }
     if (url.hostname === 'gitlab.com') {

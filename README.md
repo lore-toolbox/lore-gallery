@@ -26,7 +26,7 @@ You need SillyTavern 1.20 or newer.
 
 Put your character PNGs in a public GitHub or GitLab repo and share its link. That is all. Folders become groups.
 
-For maps, texts and tags like in the pictures above, make your worlds with [Lore Builder](https://github.com/lore-toolbox/lore-builder), a free tool that publishes such a library for you. The [official library](https://github.com/lore-toolbox/lore-builder-library) is an example.
+For maps, texts and tags like in the pictures above, make your worlds with [Lore Builder](https://github.com/lore-toolbox/lore-builder), a free tool that publishes such a library for you. The [official library](https://github.com/lore-toolbox/lore-library) is an example.
 
 ## What it sends, and where
 

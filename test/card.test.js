@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bytesPrint, cardPrints, changedEntries, changedFields, messageParts, readCard, worldPrints } from '../src/card.js';
 import { UNKNOWN, languageChoices, languageCode, languageFromTags, languageName, speaks, withoutLanguage } from '../src/language.js';
-import { parseLink, readWorldPage, sections } from '../src/library.js';
+import { OFFICIAL, parseLink, readWorldPage, sections, withCurrentLinks } from '../src/library.js';
 
 function png(chunks) {
     const parts = [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])];
@@ -77,4 +77,14 @@ test('worlds with one character share a section, unless they have a page or are 
     assert.deepEqual(sections([b, a, page, c]), { own: [a, page], shared: ['b0', 'c0'] });
     assert.deepEqual(sections([a, b]), { own: [a, b], shared: [] });
     assert.deepEqual(sections([b, c]), { own: [], shared: ['b0', 'c0'] });
+});
+
+test('the former addresses of the official library lead to the one of today', () => {
+    const [first, second] = ['https://github.com/vmorsiani/lore-builder-library', 'https://github.com/lore-toolbox/lore-builder-library'];
+    const other = 'https://github.com/a/lore-builder-library';
+    assert.deepEqual(withCurrentLinks({ libraries: [first, other, second], installed: { [`${first}|x`]: 1, [`${second}|y`]: 2, [`${other}|z`]: 3 }, last: second }),
+        { libraries: [OFFICIAL, other], installed: { [`${OFFICIAL}|x`]: 1, [`${OFFICIAL}|y`]: 2, [`${other}|z`]: 3 }, last: OFFICIAL });
+    assert.deepEqual(withCurrentLinks({ libraries: [OFFICIAL], installed: { [`${OFFICIAL}|x`]: 2, [`${second}|x`]: 1 } }), { libraries: [OFFICIAL], installed: { [`${OFFICIAL}|x`]: 2 } });
+    for (const link of [first, `${second}.git`, `${second}/`]) assert.equal(parseLink(link).url, OFFICIAL);
+    assert.equal(parseLink(`${second}-2`).url, `${second}-2`);
 });
