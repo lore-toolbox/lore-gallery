@@ -2,12 +2,16 @@
 import { Gallery } from './src/gallery.js';
 
 const NAME = 'lore_gallery';
-const OFFICIAL = 'https://github.com/vmorsiani/lore-builder-library';
+const OFFICIAL = 'https://github.com/lore-toolbox/lore-builder-library';
 
 function loadSettings() {
     const { extensionSettings } = SillyTavern.getContext();
     // installed: "<library>|<character>" -> what was installed, see src/install.js
     const settings = extensionSettings[NAME] = Object.assign({ libraries: [OFFICIAL], installed: {} }, extensionSettings[NAME]);
+    // The official library moved to this address on 2026-12-29. Keeps what was installed from the old one.
+    const moved = (text) => text.replace(/^https:\/\/github\.com\/vmorsiani\/lore-builder-library(?=$|\|)/, OFFICIAL);
+    settings.libraries = [...new Set(settings.libraries.map(moved))];
+    settings.installed = Object.fromEntries(Object.entries(settings.installed).map(([key, record]) => [moved(key), record]));
     return settings;
 }
 

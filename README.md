@@ -15,7 +15,7 @@ A gallery for [SillyTavern](https://github.com/SillyTavern/SillyTavern). Browse 
 You need SillyTavern 1.20 or newer.
 
 1. In SillyTavern, open **Extensions** (the cubes icon) and click **Install extension**.
-2. Paste `https://github.com/vmorsiani/lore-gallery` and confirm.
+2. Paste `https://github.com/lore-toolbox/lore-gallery` and confirm.
 3. Click the new **map icon** in the top bar.
 
 ![A character, with a light theme](docs/character-light.jpg)
@@ -24,7 +24,7 @@ You need SillyTavern 1.20 or newer.
 
 Put your character PNGs in a public GitHub or GitLab repo and share its link. That is all. Folders become groups.
 
-For maps, texts and tags like in the pictures above, make your worlds with [Lore Builder](https://github.com/vmorsiani/lore-builder), a free tool that publishes such a library for you. The [official library](https://github.com/vmorsiani/lore-builder-library) is an example.
+For maps, texts and tags like in the pictures above, make your worlds with [Lore Builder](https://github.com/lore-toolbox/lore-builder), a free tool that publishes such a library for you. The [official library](https://github.com/lore-toolbox/lore-builder-library) is an example.
 
 ## What it sends, and where
 
@@ -38,7 +38,7 @@ The characters are made by other people. Read them before you chat, like any car
 - To delete a character, use SillyTavern as usual. The gallery then offers it again.
 - GitHub allows 60 lists an hour for repos without an index. If you see "Too many requests for now", wait a little.
 
-Problems and ideas: [open an issue](https://github.com/vmorsiani/lore-gallery/issues).
+Problems and ideas: [open an issue](https://github.com/lore-toolbox/lore-gallery/issues).
 
 ## For developers
 
