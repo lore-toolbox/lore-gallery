@@ -111,3 +111,16 @@ export function messageParts(text) {
             return { kind: 'plain', text: part };
         }));
 }
+
+/** Who the author suggests to play, with an empty name when none was given. Null when nobody is recommended. */
+export function recommendedPersona(card) {
+    const apart = card.extensions?.lore_builder_persona;
+    const text = (value) => typeof value === 'string' ? value.trim() : '';
+    let name = text(apart?.name), description = text(apart?.description);
+    if (!name && !description) { // Lore Builder before 0.12 only wrote it in the notes, often with the name on the first line
+        const section = /(?:^|\n)## Recommended persona[^\S\n]*\n([\s\S]*?)(?=\n## |$)/.exec(text(card.creator_notes).replace(/\r\n/g, '\n'))?.[1] ?? '';
+        const [, first, rest] = /^\s*Name:[^\S\n]*(\S[^\n]{0,99})(?:\n([\s\S]*))?$/.exec(section) ?? [, '', section];
+        [name, description] = [first.trim(), (rest ?? '').trim()];
+    }
+    return name || description ? { name, description } : null;
+}

@@ -153,3 +153,29 @@
 .lg-uninstall .lg-choice label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
 .lg-uninstall .lg-choice input { flex: none; margin: 0; }
 .lg-uninstall .lg-choice p { padding-left: 26px; opacity: 0.8; }
+
+/* The persona that a character recommends: a popup too. */
+.lg-persona { display: grid; gap: 8px; text-align: left; }
+.lg-persona :is(h3, p) { margin: 0; }
+.lg-persona h3 { font: 700 32px/1.1 'Lore Gallery Title', Georgia, serif; }
+.lg-persona > p:not(.lg-problem) { margin-bottom: 8px; }
+.lg-persona .text_pole { margin: 0; width: 100%; font-size: max(16px, 1em); }
+.lg-persona select { min-height: 40px; }
+.lg-persona textarea { resize: vertical; }
+.lg-persona .lg-new { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; margin-block: 10px; }
+.lg-persona .lg-fields { display: grid; gap: 6px; align-content: start; }
+.lg-persona .lg-picture { position: relative; align-self: start; display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 8px; cursor: pointer; background: #26241f; }
+.lg-persona .lg-picture img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.lg-persona .lg-picture input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.lg-persona .lg-picture span { position: absolute; inset: auto 0 0; padding: 26px 6px 10px; font-size: 13px; font-weight: 600; text-align: center; color: #f6f3ea; background: linear-gradient(transparent, rgba(12, 11, 10, .9) 65%); pointer-events: none; }
+.lg-persona .lg-picture:focus-within { outline: 2px solid var(--SmartThemeQuoteColor); outline-offset: 3px; }
+.lg-persona.lg-existing .lg-new, .lg-persona [hidden], .lg-persona p:empty { display: none !important; }
+.lg-persona .lg-option { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+.lg-persona .lg-option input { flex: none; margin: 0; }
+.lg-persona small { display: block; opacity: .8; }
+.lg-persona .lg-hint { font-size: 13px; opacity: .85; }
+.lg-persona .lg-problem { font-weight: 600; }
+@media (max-width: 600px) {
+    .lg-persona .lg-new { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .lg-persona .lg-picture { width: 110px; }
+}

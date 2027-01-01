@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bytesPrint, cardPrints, changedEntries, changedFields, messageParts, readCard, worldPrints } from '../src/card.js';
+import { bytesPrint, cardPrints, changedEntries, changedFields, messageParts, recommendedPersona, readCard, worldPrints } from '../src/card.js';
 import { UNKNOWN, languageChoices, languageCode, languageFromTags, languageName, speaks, withoutLanguage } from '../src/language.js';
 import { OFFICIAL, parseLink, readWorldPage, sections, withCurrentLinks } from '../src/library.js';
 
@@ -87,4 +87,15 @@ test('the former addresses of the official library lead to the one of today', ()
     assert.deepEqual(withCurrentLinks({ libraries: [OFFICIAL], installed: { [`${OFFICIAL}|x`]: 2, [`${second}|x`]: 1 } }), { libraries: [OFFICIAL], installed: { [`${OFFICIAL}|x`]: 2 } });
     for (const link of [first, `${second}.git`, `${second}/`]) assert.equal(parseLink(link).url, OFFICIAL);
     assert.equal(parseLink(`${second}-2`).url, `${second}-2`);
+});
+
+test('the recommended persona is read from its own field, or from the notes of the creator', () => {
+    const notes = (creator_notes) => recommendedPersona({ creator_notes, extensions: {} });
+    assert.deepEqual(recommendedPersona({ creator_notes: '## Recommended persona\n\nName: Old', extensions: { lore_builder_persona: { name: ' Tess ', description: 'A cartographer.' } } }), { name: 'Tess', description: 'A cartographer.' });
+    assert.deepEqual(recommendedPersona({ extensions: { lore_builder_persona: { name: '', description: 'A cartographer.' } } }), { name: '', description: 'A cartographer.' });
+    assert.deepEqual(notes('Best at night.\n\n## Recommended persona\n\nName: Tess\nAge: 30\n\nA cartographer.\n\n## Recommended settings for SillyTavern\n\nHot'), { name: 'Tess', description: 'Age: 30\n\nA cartographer.' });
+    assert.deepEqual(notes('## Recommended persona\r\n\r\nA cartographer.\r\nName: unknown'), { name: '', description: 'A cartographer.\nName: unknown' });
+    assert.deepEqual(notes('## Recommended persona\n\nName: Tess'), { name: 'Tess', description: '' });
+    for (const none of ['', 'Best at night.', '## Recommended persona\n\n']) assert.equal(notes(none), null);
+    assert.equal(recommendedPersona({}), null);
 });

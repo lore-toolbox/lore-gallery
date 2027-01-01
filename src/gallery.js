@@ -10,7 +10,7 @@ import { MINE, myCharacters, readMine } from './mine.js';
 const PAGE = 60; // characters shown at once in a group
 
 /** Makes an element. Text goes in as text, never as HTML. */
-function h(tag, props, ...children) {
+export function h(tag, props, ...children) {
     const el = document.createElement(tag);
     for (const [key, value] of Object.entries(props ?? {})) {
         if (value === undefined || value === false || value === null) continue;
@@ -182,7 +182,8 @@ export class Gallery {
 
     /** The character was deleted, here or in SillyTavern. A new one with the same file name is not ours. */
     forget(avatar) {
-        const { installed } = this.settings;
+        const { installed, noPersona } = this.settings;
+        if (noPersona.includes(avatar)) noPersona.splice(noPersona.indexOf(avatar), 1);
         for (const key of Object.keys(installed)) {
             if (installed[key].avatar !== avatar) continue;
             delete installed[key];
@@ -194,6 +195,8 @@ export class Gallery {
 
     renamed(before, after) {
         for (const record of Object.values(this.settings.installed)) if (record.avatar === before) record.avatar = after;
+        const { noPersona } = this.settings;
+        if (noPersona.includes(before)) noPersona[noPersona.indexOf(before)] = after;
         this.save();
     }
 

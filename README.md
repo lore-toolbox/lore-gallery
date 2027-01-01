@@ -10,6 +10,7 @@ A gallery for [SillyTavern](https://github.com/SillyTavern/SillyTavern). Browse 
 - **Your own folder.** No git and no internet? **+ Add a library > Open a folder…** shows the character PNGs of a folder on your device, such as the Library folder of [Lore Builder](https://github.com/lore-toolbox/lore-builder).
 - **Languages.** A badge shows the language of a character when its author gave one, in the library or as a tag such as "French". With two languages or more, you can filter on it.
 - **My characters.** The characters you already have, in the same gallery. Click one to open its chat.
+- **Recommended personas.** Some characters are written for someone in particular to play. When you start a new chat with one, a form offers to make that persona, already filled in. Change it, play one of your own, or say no.
 - It takes the colours of your SillyTavern theme, and works on a phone.
 
 ## Install
@@ -38,6 +39,7 @@ The characters are made by other people. Read them before you chat, like any car
 
 - Each installed character gets its own World Info, named by its author. If you already have one with that name, yours is left alone and the new one gets a number.
 - **Uninstall** is on the page of every character you installed from the gallery. It asks first, and keeps the world and the chats unless you tick them. Deleting the character in SillyTavern as usual works too.
+- The form for a recommended persona also works for characters you imported yourself, if Lore Builder made them. It never changes your other personas, and no longer asks once a persona is linked to the character. **Don't ask again** lasts until you delete the character.
 - Chats you keep belong to the file name of the character. They come back when you install it again, but another character with the same name would find them too.
 - Browsers close a folder when the page reloads. Chrome and Edge can open it again with one click when SillyTavern runs on the same computer or on https. In Firefox, Safari and Brave, you choose it again.
 - GitHub allows 60 lists an hour for repos without an index. If you see "Too many requests for now", wait a little.
