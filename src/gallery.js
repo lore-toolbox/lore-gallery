@@ -1,5 +1,5 @@
 // The gallery itself: what is on the screen, and what the buttons do.
-import { messageParts } from './card.js';
+import { messageParts, noteBlocks, recommendedPersona } from './card.js';
 import { loadBot, loadLibrary, loadWorldPage, parseLink, sections } from './library.js';
 import { languageChoices, languageFromTags, languageName, speaks, withoutLanguage } from './language.js';
 import { ClosedFolder, chooseFolder, closeFolder, folderName, forgetFolder, isFolder, isLive, remembers, reopenFolder } from './folder.js';
@@ -26,6 +26,14 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const list = (names, most = 8) => names.length > most ? `${names.slice(0, most).join(', ')} and ${names.length - most} more` : names.join(', ');
 
 const languageBadge = (code) => h('span', { className: 'lg-badge lg-badge-language', title: languageName(code) }, code.toUpperCase());
+
+/** One block of noteBlocks(), from a stranger: only these elements, and text goes in as text. */
+function noteBlock({ kind, lines }) {
+    const write = (parts) => parts.map((p) => p.kind === 'link' ? h('a', { href: p.url, title: p.url, target: '_blank', rel: 'noopener noreferrer' }, p.text) : p.kind === 'plain' ? p.text : h(p.kind, null, p.text));
+    if (kind === 'title') return h('h4', null, write(lines[0]));
+    if (kind === 'list') return h('ul', null, lines.map((line) => h('li', null, write(line))));
+    return h('p', null, lines.map((line, i) => [i > 0 && h('br'), write(line)]));
+}
 
 export class Gallery {
     constructor(settings, save, official) {
@@ -479,8 +487,8 @@ export class Gallery {
         }
     }
 
-    names(text, card) {
-        return String(text ?? '').replace(/\{\{char\}\}/gi, card.name).replace(/\{\{user\}\}/gi, SillyTavern.getContext().name1);
+    names(text, card, user = SillyTavern.getContext().name1) {
+        return String(text ?? '').replace(/\{\{char\}\}/gi, () => card.name).replace(/\{\{user\}\}/gi, () => user);
     }
 
     about(card) {
@@ -490,7 +498,13 @@ export class Gallery {
                 messageParts(this.names(card.first_mes, card)).map((p) => h('p', null, p.map((t) => h('span', { className: `lg-${t.kind}` }, t.text))))));
         }
         if (card.scenario) parts.push(h('p', null, h('span', { className: 'lg-soft' }, 'Scenario: '), this.names(card.scenario, card)));
-        if (card.creator_notes) parts.push(h('p', { className: 'lg-notes' }, h('span', { className: 'lg-soft' }, 'From the author: '), this.names(card.creator_notes.replace(/<[^>]*>/g, ' '), card)));
+        const persona = recommendedPersona(card);
+        if (persona) {
+            parts.push(h('div', { className: 'lg-persona-card' }, h('p', null, h('span', { className: 'lg-soft' }, 'You play: '), h('strong', null, persona.name || 'someone in particular')),
+                persona.description && h('p', null, this.names(persona.description, card, persona.name || undefined))));
+        }
+        const notes = noteBlocks(this.names(card.creator_notes, card));
+        if (notes.length) parts.push(h('div', { className: 'lg-notes' }, h('p', { className: 'lg-soft' }, 'From the author'), notes.map(noteBlock)));
         return parts;
     }
 

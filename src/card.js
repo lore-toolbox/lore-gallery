@@ -112,13 +112,42 @@ export function messageParts(text) {
         }));
 }
 
+/** Bold, italic and links. Everything else stays as it was written. */
+const inline = (text) => text.split(/(\*\*(?!\s)[^*\n]+(?<!\s)\*\*|(?<![*\w])\*(?![\s*])[^*\n]+(?<!\s)\*(?![*\w])|!?\[[^\]\n]*\]\([^()\s]+\))/).filter(Boolean).map((part) => {
+    const link = /^(!?)\[([^\]]*)\]\((.+)\)$/.exec(part);
+    if (link) return !link[1] && /^https?:\/\//i.test(link[3]) ? { kind: 'link', text: link[2] || link[3], url: link[3] } : { kind: 'plain', text: link[2] };
+    if (/^\*\*.+\*\*$/.test(part)) return { kind: 'strong', text: part.slice(2, -2) };
+    if (/^\*.+\*$/.test(part)) return { kind: 'em', text: part.slice(1, -1) };
+    return { kind: 'plain', text: part };
+});
+
+/** The notes of an author, without HTML, as titles, lists and paragraphs. The recommended persona is left out: see recommendedPersona. */
+export function noteBlocks(notes) {
+    const text = String(notes ?? '').replace(/\r\n/g, '\n').replace(PERSONA_SECTION, '\n').replace(/<(style|script)\b[^]*?<\/\1\s*>|<[^>]*>/gi, ' ');
+    const blocks = [];
+    let last = null; // the list or the paragraph that the next line goes on with
+    for (const line of text.split('\n').map((l) => l.trim())) {
+        const title = /^#{1,6}\s+(.+?)\s*#*$/.exec(line), item = /^[-*+•]\s+(.+)$/.exec(line);
+        if (!line || /^([-*_])(\s*\1){2,}$/.test(line)) last = null;
+        else if (title) last = void blocks.push({ kind: 'title', lines: [inline(title[1])] });
+        else {
+            const kind = item ? 'list' : 'text';
+            if (last?.kind !== kind) blocks.push(last = { kind, lines: [] });
+            last.lines.push(inline(item ? item[1] : line));
+        }
+    }
+    return blocks;
+}
+
+const PERSONA_SECTION = /(?:^|\n)## Recommended persona[^\S\n]*\n([\s\S]*?)(?=\n## |$)/;
+
 /** Who the author suggests to play, with an empty name when none was given. Null when nobody is recommended. */
 export function recommendedPersona(card) {
     const apart = card.extensions?.lore_builder_persona;
     const text = (value) => typeof value === 'string' ? value.trim() : '';
     let name = text(apart?.name), description = text(apart?.description);
     if (!name && !description) { // Lore Builder before 0.12 only wrote it in the notes, often with the name on the first line
-        const section = /(?:^|\n)## Recommended persona[^\S\n]*\n([\s\S]*?)(?=\n## |$)/.exec(text(card.creator_notes).replace(/\r\n/g, '\n'))?.[1] ?? '';
+        const section = PERSONA_SECTION.exec(text(card.creator_notes).replace(/\r\n/g, '\n'))?.[1] ?? '';
         const [, first, rest] = /^\s*Name:[^\S\n]*(\S[^\n]{0,99})(?:\n([\s\S]*))?$/.exec(section) ?? [, '', section];
         [name, description] = [first.trim(), (rest ?? '').trim()];
     }

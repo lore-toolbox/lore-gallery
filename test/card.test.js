@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bytesPrint, cardPrints, changedEntries, changedFields, messageParts, recommendedPersona, readCard, worldPrints } from '../src/card.js';
+import { bytesPrint, cardPrints, changedEntries, changedFields, messageParts, noteBlocks, recommendedPersona, readCard, worldPrints } from '../src/card.js';
 import { UNKNOWN, languageChoices, languageCode, languageFromTags, languageName, speaks, withoutLanguage } from '../src/language.js';
 import { OFFICIAL, parseLink, readWorldPage, sections, withCurrentLinks } from '../src/library.js';
 
@@ -98,4 +98,19 @@ test('the recommended persona is read from its own field, or from the notes of t
     assert.deepEqual(notes('## Recommended persona\n\nName: Tess'), { name: 'Tess', description: '' });
     for (const none of ['', 'Best at night.', '## Recommended persona\n\n']) assert.equal(notes(none), null);
     assert.equal(recommendedPersona({}), null);
+});
+
+test('the notes of an author become titles, lists and paragraphs, without HTML or the persona', () => {
+    const plain = (text) => ({ kind: 'plain', text });
+    const notes = '<style>.a { color: red }\n</style># Hello\r\n**Slow** burn, *dark*.\nSecond <img src=x onerror=alert(1)>line\n\n- one\n- [two](https://example.com/a)\n---\n[bad](javascript:alert) ![pic](https://example.com/p.png)\n\n## Recommended persona\n\nName: Tess\n\nAge: 27\n\n## Recommended settings for SillyTavern\n\n2 * 3 * 4';
+    assert.deepEqual(noteBlocks(notes), [
+        { kind: 'title', lines: [[plain('Hello')]] },
+        { kind: 'text', lines: [[{ kind: 'strong', text: 'Slow' }, plain(' burn, '), { kind: 'em', text: 'dark' }, plain('.')], [plain('Second  line')]] },
+        { kind: 'list', lines: [[plain('one')], [{ kind: 'link', text: 'two', url: 'https://example.com/a' }]] },
+        { kind: 'text', lines: [[plain('bad'), plain(' '), plain('pic')]] },
+        { kind: 'title', lines: [[plain('Recommended settings for SillyTavern')]] },
+        { kind: 'text', lines: [[plain('2 * 3 * 4')]] },
+    ]);
+    assert.deepEqual(noteBlocks('## Recommended persona\n\nName: Tess'), []);
+    assert.deepEqual(noteBlocks(undefined), []);
 });

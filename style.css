@@ -107,7 +107,12 @@
 #lore_gallery_panel .lg-message { display: grid; gap: 8px; padding: 20px 22px; border-radius: 10px; background: var(--lg-raise); }
 #lore_gallery_panel .lg-action { color: var(--SmartThemeEmColor); font-style: italic; }
 #lore_gallery_panel .lg-speech { color: var(--SmartThemeQuoteColor); }
-#lore_gallery_panel .lg-notes { white-space: pre-line; }
+#lore_gallery_panel .lg-notes { display: grid; gap: 10px; overflow-wrap: anywhere; }
+#lore_gallery_panel .lg-notes :is(h4, ul) { margin: 0; }
+#lore_gallery_panel .lg-notes h4 { font: 700 20px/1.2 var(--lg-title); margin-top: 6px; }
+#lore_gallery_panel .lg-notes ul { padding-left: 22px; }
+#lore_gallery_panel .lg-notes a { color: var(--lg-accent); }
+#lore_gallery_panel .lg-persona-card { display: grid; gap: 6px; padding-left: 18px; border-left: 3px solid var(--lg-accent); white-space: pre-line; }
 #lore_gallery_panel .lg-inside { border-radius: 10px; overflow: hidden; background: var(--lg-raise); }
 #lore_gallery_panel .lg-inside img { display: block; width: 100%; height: 190px; object-fit: cover; object-position: 50% 45%; }
 #lore_gallery_panel .lg-inside > div { display: grid; gap: 6px; padding: 16px 22px 20px; }
